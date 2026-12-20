@@ -1,0 +1,12 @@
+services:
+  postgres-restore:
+    image: postgres:${POSTGRES_VERSION:-18}-alpine
+    env_file:
+      - .env.secrets
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks:
+      - pleasanter-service-network

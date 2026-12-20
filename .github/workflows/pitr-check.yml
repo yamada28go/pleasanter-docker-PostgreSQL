@@ -1,0 +1,50 @@
+name: PostgreSQL Point-in-Time Recovery
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pitr:
+    name: pg_rman Backup and Recovery${{ matrix.suffix }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            suffix: ""
+          - runner: ubuntu-24.04-arm
+            suffix: " (arm64)"
+    env:
+      COMPOSE_PROJECT_NAME: pleasanter-pitr-${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare test environment
+        run: cp .env.secrets.example .env.secrets
+
+      - name: Check pg_rman backups, WAL archiving, and point-in-time recovery
+        run: bash tests/pitr.sh
+
+      - name: Show PostgreSQL diagnostics
+        if: ${{ failure() }}
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --tail=150 postgres-db
+
+      - name: Remove test containers and volumes
+        if: ${{ always() }}
+        run: |
+          if [ -f .env.secrets ]; then
+            docker compose down --volumes --remove-orphans
+          fi

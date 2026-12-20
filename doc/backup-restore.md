@@ -63,7 +63,7 @@ S3 同期は、ローカル volume 上のバックアップに加えて、外部
 
 ### 有効化条件
 
-- `cron-backup` コンテナに `ENABLE_S3_BACKUP` が環境変数として渡っていること
+- `cron-backup` コンテナで `ENABLE_S3_BACKUP=1` が設定されていること
 - `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` が環境変数として渡っていること
 - `AWS_DEFAULT_REGION` または `AWS_REGION` が環境変数として渡っていること
 - `S3_TARGET_BUCKET_NAME` と `S3_TARGET_DIRECTORY_NAME` が環境変数として渡っていること
@@ -123,6 +123,7 @@ docker compose exec cron-backup flock --timeout=600 /tmp/db_backup.lock /var/bac
 - 暗号化パスワードは `.env.secrets` の `ZIP_PASSWORD`
 - 接続先は `.env` の `BACKUP_DB_HOST`, `BACKUP_DB_PORT`, `BACKUP_DB_USER`, `POSTGRES_DB`
 - S3 設定が有効な場合は、実行後に `sync_to_s3.sh dumpall false` により `dumpall` ディレクトリが S3 同期されます
+- ダンプや圧縮に失敗した場合、作成途中のファイルは削除され、処理は非ゼロで終了します。S3 同期に失敗した場合も非ゼロで終了し、完成済みのローカルバックアップは残ります。
 
 ### `pg_rman` による PITR バックアップ
 

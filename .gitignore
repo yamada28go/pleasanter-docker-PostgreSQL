@@ -3,3 +3,4 @@
 
 .env.secrets
 node_modules/
+/.ai-work/
