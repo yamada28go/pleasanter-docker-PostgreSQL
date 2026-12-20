@@ -31,9 +31,17 @@ jobs:
         run: bash tests/backup-scripts.sh
 
   pleasanter-smoke:
-    name: Pleasanter Startup and Data Persistence
-    runs-on: ubuntu-latest
+    name: Pleasanter Startup and Data Persistence${{ matrix.suffix }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            suffix: ""
+          - runner: ubuntu-24.04-arm
+            suffix: " (arm64)"
     env:
       COMPOSE_PROJECT_NAME: pleasanter-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       COMPOSE_FILE: docker-compose.yml:tests/compose.restore.yml
@@ -53,11 +61,14 @@ jobs:
       - name: Check pg_dumpall backup and restore
         run: bash tests/pg-dumpall-restore.sh
 
+      - name: Check cron, backup locking, and DB maintenance
+        run: bash tests/cron-maintenance.sh
+
       - name: Show Compose diagnostics
         if: ${{ failure() }}
         run: |
           docker compose ps --all
-          docker compose logs --no-color --tail=150 postgres-db pleasanter-web postgres-restore
+          docker compose logs --no-color --tail=150 postgres-db pleasanter-web postgres-restore cron-backup
 
       - name: Remove test containers and volumes
         if: ${{ always() }}

@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 SCRIPT_DIR=$(
 	cd "$(dirname "$0")" || exit 1
 	pwd

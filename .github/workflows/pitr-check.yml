@@ -10,9 +10,17 @@ permissions:
 
 jobs:
   pitr:
-    name: pg_rman Backup and Recovery
-    runs-on: ubuntu-latest
+    name: pg_rman Backup and Recovery${{ matrix.suffix }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            suffix: ""
+          - runner: ubuntu-24.04-arm
+            suffix: " (arm64)"
     env:
       COMPOSE_PROJECT_NAME: pleasanter-pitr-${{ github.run_id }}-${{ github.run_attempt }}
 
