@@ -1,0 +1,28 @@
+# GitHub Actions の動作検査
+
+## 目的
+
+PR 上で、空の環境から PostgreSQL と Pleasanter を起動し、取得したバックアップからテストデータを復元できることを確認する。静的検査は [既存のワークフロー](../../../.github/workflows/lint-and-format.yml) を使う。
+
+## 確認済み
+
+2026-12-20 にコミット `29b3592` の構成を調査した。
+
+- サンプルの `.env.secrets` を使った設定検証で、基本構成、HTTPS 追加構成、HTTPS と Geo の追加構成が `docker compose config --quiet` を通過した。`extra` プロファイルを有効にすると `codedefiner` と `devtools` が展開されることも確認した。
+- [S3 同期スクリプト](../../../images/cron-backup/shell/sync_to_s3.sh) を `source` し、AWS 呼び出しを模擬した。`ENABLE_S3_BACKUP` の未設定時と `0` の両方で同期処理に進み、模擬した同期コマンドが終了コード `23` を返しても、スクリプトの終了コードは `0` だった。
+- [論理バックアップスクリプト](../../../images/cron-backup/shell/pg_dumpall.sh) は `pg_dumpall` の出力を `7z` に渡す。コードの確認では、ダンプ側が失敗しても後続処理に進む経路がある。
+- コミット済みの [Geo IP リスト](../../../images/steveltn/https-portal/jp.nginx-geo.txt) はコメントのみで、[Geo 設定](../../../docker-compose.https-portal.geo.yml) が参照する `$ipv4_jp` を定義していない。Compose の設定検証は Nginx 設定の有効性まで確認しない。
+
+## 未確認
+
+調査時の環境では Docker Engine への接続権限がなく、コンテナの起動、バックアップの生成・復元、PITR、HTTPS の実動作は未検証。
+
+## 実装順
+
+1. PR 用ジョブで Compose の3構成を検証する。シェルの回帰テストでは、S3 無効時に AWS 呼び出しが発生せず、同期やダンプの失敗が非ゼロ終了になることを確認する。再現済みの不具合はテストと合わせて修正する。
+2. Ubuntu ランナーで `cron-backup` をビルドし、空のボリュームから PostgreSQL、CodeDefiner、Pleasanter の順に起動する。認証付き SQL とログイン画面の応答を確認し、DB コンテナの再作成後もテスト行が残ることを確認する。
+3. `pg_dumpall.sh` の `.7z` を展開し、別の空の PostgreSQL インスタンスへ `psql -v ON_ERROR_STOP=1` で復元する。テスト行の値を照合し、意図的にダンプを失敗させた場合は検査が落ちることも確認する。
+4. 定期・手動ジョブに `pg_rman` のフル・差分バックアップ、WAL 保存、指定時刻への復元を追加する。復元時刻より前の行があり、後の行がなく、昇格後に書き込めることを合格条件にする。[PITR 復元手順](../../pitr-restore.md)
+5. 必要に応じて cron の起動と排他、DB メンテナンス、arm64、ローカル HTTPS と Geo、S3 互換サービスへの同期を追加する。公開 DNS、実際の証明書発行・更新、実 AWS の権限は専用の検証環境で扱う。
+
+PR ジョブにはサンプルの認証情報と実行ごとに固有の Compose プロジェクトを使う。起動待ちに上限を設け、失敗時は `docker compose ps` とサービスログを採取する。検証で作成したコンテナとボリュームは終了時に片付ける。
