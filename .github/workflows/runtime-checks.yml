@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 25
     env:
       COMPOSE_PROJECT_NAME: pleasanter-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_FILE: docker-compose.yml:tests/compose.restore.yml
 
     steps:
       - name: Checkout
@@ -49,11 +50,14 @@ jobs:
       - name: Check startup, login page, and database persistence
         run: bash tests/pleasanter-smoke.sh
 
+      - name: Check pg_dumpall backup and restore
+        run: bash tests/pg-dumpall-restore.sh
+
       - name: Show Compose diagnostics
         if: ${{ failure() }}
         run: |
           docker compose ps --all
-          docker compose logs --no-color --tail=150 postgres-db pleasanter-web
+          docker compose logs --no-color --tail=150 postgres-db pleasanter-web postgres-restore
 
       - name: Remove test containers and volumes
         if: ${{ always() }}
