@@ -19,11 +19,11 @@ PR 上で、空の環境から PostgreSQL と Pleasanter を起動し、取得�
 
 ## ステップ1の実装
 
-2026-12-20 に [PR 用ワークフロー](../../../.github/workflows/runtime-checks.yml) を追加した。Compose の3構成を `config --quiet` で検証し、`bash tests/backup-scripts.sh` で AWS CLI、ロック、DB ダンプ、圧縮を代替コマンドで検査する。実 DB や外部サービスは使用しない。
+2026-12-20 に [動作検査ワークフロー](../../../.github/workflows/runtime-checks.yml) を追加した。ブランチへの push と PR で実行する。Compose の3構成を `config --quiet` で検証し、`bash tests/backup-scripts.sh` で AWS CLI、ロック、DB ダンプ、圧縮を代替コマンドで検査する。実 DB や外部サービスは使用しない。
 
 - S3 同期を `ENABLE_S3_BACKUP=1` の場合だけ実行し、AWS CLI の失敗を呼び出し元へ返す。
 - ダンプと圧縮がともに成功した場合だけバックアップを配置する。同期の失敗は非ゼロで終了し、完成済みのバックアップは残す。
-- 手元で Compose の3構成とシェルの回帰テストを実行した。検証用コピーで S3 の判定と `pipefail` をそれぞれ無効にし、該当するテストが失敗することを確認した。GitHub Actions 上での実行は PR 作成後に確認する。
+- 手元で Compose の3構成とシェルの回帰テストを実行した。検証用コピーで S3 の判定と `pipefail` をそれぞれ無効にし、該当するテストが失敗することを確認した。GitHub Actions 上での実行は変更の push 後に確認する。
 
 ## 実装順
 
