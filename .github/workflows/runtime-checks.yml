@@ -1,0 +1,29 @@
+name: Runtime Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-and-backup-scripts:
+    name: Compose and Backup Scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate Compose configurations
+        run: |
+          cp .env.secrets.example .env.secrets
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.https-portal.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.https-portal.yml -f docker-compose.https-portal.geo.yml config --quiet
+
+      - name: Test backup scripts with local stubs
+        run: bash tests/backup-scripts.sh
