@@ -1,0 +1,82 @@
+name: Container Security Monitoring
+
+on:
+  schedule:
+    - cron: "23 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-monitoring-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Scan images (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            architecture: amd64
+            trivy-asset: Linux-64bit
+          - runner: ubuntu-24.04-arm
+            architecture: arm64
+            trivy-asset: Linux-ARM64
+
+    env:
+      TRIVY_VERSION: "0.77.0"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+
+      - name: Verify and install Trivy
+        shell: bash
+        env:
+          TRIVY_ASSET: ${{ matrix.trivy-asset }}
+        run: |
+          install_dir=$(mktemp -d "$RUNNER_TEMP/trivy.XXXXXX")
+          cd "$install_dir"
+          asset="trivy_${TRIVY_VERSION}_${TRIVY_ASSET}.tar.gz"
+          base_url="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location --retry 3 --output "$asset" "$base_url/$asset"
+          curl --fail --silent --show-error --location --retry 3 --output "$asset.sigstore.json" "$base_url/$asset.sigstore.json"
+          cosign verify-blob --bundle "$asset.sigstore.json" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v${TRIVY_VERSION}" \
+            "$asset"
+          tar -xzf "$asset" trivy
+          echo "$install_dir" >> "$GITHUB_PATH"
+
+      - name: Scan Compose images
+        id: scan
+        shell: bash
+        env:
+          PLATFORM: linux/${{ matrix.architecture }}
+        run: |
+          cp -n .env.secrets.example .env.secrets
+          bash scripts/security-monitoring.sh "$PLATFORM" "$RUNNER_TEMP/security-monitoring"
+
+      - name: Upload scan reports
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-monitoring-${{ matrix.architecture }}
+          path: |
+            ${{ runner.temp }}/security-monitoring/*.json
+            ${{ runner.temp }}/security-monitoring/summary.md
+            ${{ runner.temp }}/security-monitoring/target-*/*.json
+          retention-days: 30
+          if-no-files-found: error

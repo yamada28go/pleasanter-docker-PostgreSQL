@@ -30,6 +30,7 @@ RUN git clone https://github.com/ossc-db/pg_rman.git
 WORKDIR /root/pg_rman_git/pg_rman
 
 RUN git checkout "${PG_RMAN_VERSION}" && \
+  git rev-parse HEAD > /tmp/pg-rman-revision && \
   make LDFLAGS="-L/usr/lib/postgresql/${PG_VER}/lib" && \
   make install
 
@@ -38,11 +39,13 @@ FROM base
 # cronとバックアップ実行に必要なツールだけを入れる
 RUN apt-get update && \
   apt-get install -y --no-install-recommends busybox-static nkf "postgresql-client-${PG_VER}" p7zip-full bc curl unzip less libpq5 libnuma1 && \
+  dpkg-query -W -f='${Version}\n' "postgresql-client-${PG_VER}" > /usr/local/share/postgresql-client-version && \
   ln -sf /bin/busybox /usr/local/bin/crontab && \
   rm -rf /var/lib/apt/lists/*
 
 # builderで生成したpg_rmanバイナリを引き継ぐ
 COPY --from=builder /usr/lib/postgresql/${PG_VER}/bin/pg_rman /usr/lib/postgresql/${PG_VER}/bin/pg_rman
+COPY --from=builder /tmp/pg-rman-revision /usr/local/share/pg-rman-revision
 
 # cron設定をコピー
 COPY ./config/crontab /var/spool/cron/crontabs/root
@@ -57,7 +60,7 @@ RUN if [ "$(dpkg --print-architecture)" = "arm64" ]; then \
     fi && \
   unzip awscliv2.zip && \
   ./aws/install && \
-  /usr/local/bin/aws --version && \
+  /usr/local/bin/aws --version > /usr/local/share/aws-cli-version 2>&1 && \
   rm -rf aws awscliv2.zip
 
 # postgressのバックアップ設定

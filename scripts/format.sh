@@ -61,6 +61,8 @@ shfmt -w \
 	images/cron-backup/shell/sync_to_s3.sh \
 	images/cron-backup/shell/syslogs_maintenance/syslogs_maintenance.sh \
 	images/postgres-db/docker-entrypoint-wrapper.sh \
+	scripts/security-monitoring.sh \
+	tests/security-monitoring.sh \
 	scripts/lint.sh \
 	scripts/format.sh
 

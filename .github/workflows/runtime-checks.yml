@@ -30,6 +30,9 @@ jobs:
       - name: Test backup scripts with local stubs
         run: bash tests/backup-scripts.sh
 
+      - name: Test security monitoring with local stubs
+        run: bash tests/security-monitoring.sh
+
   pleasanter-smoke:
     name: Pleasanter Startup and Data Persistence${{ matrix.suffix }}
     runs-on: ${{ matrix.runner }}

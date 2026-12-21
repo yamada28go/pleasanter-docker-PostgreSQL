@@ -2,16 +2,16 @@
 
 ## 目的
 
-PR 上で、空の環境から PostgreSQL と Pleasanter を起動し、取得したバックアップからテストデータを復元できることを確認する。静的検査は [既存のワークフロー](../../../.github/workflows/lint-and-format.yml) を使う。
+PR 上で、空の環境から PostgreSQL と Pleasanter を起動し、取得したバックアップからテストデータを復元できることを確認する。静的検査は [既存のワークフロー](../../../../.github/workflows/lint-and-format.yml) を使う。
 
 ## 確認済み
 
 2026-12-20 にコミット `29b3592` の構成を調査した。
 
 - サンプルの `.env.secrets` を使った設定検証で、基本構成、HTTPS 追加構成、HTTPS と Geo の追加構成が `docker compose config --quiet` を通過した。`extra` プロファイルを有効にすると `codedefiner` と `devtools` が展開されることも確認した。
-- [S3 同期スクリプト](../../../images/cron-backup/shell/sync_to_s3.sh) を `source` し、AWS 呼び出しを模擬した。`ENABLE_S3_BACKUP` の未設定時と `0` の両方で同期処理に進み、模擬した同期コマンドが終了コード `23` を返しても、スクリプトの終了コードは `0` だった。
-- [論理バックアップスクリプト](../../../images/cron-backup/shell/pg_dumpall.sh) は `pg_dumpall` の出力を `7z` に渡す。コードの確認では、ダンプ側が失敗しても後続処理に進む経路がある。
-- コミット済みの [Geo IP リスト](../../../images/steveltn/https-portal/jp.nginx-geo.txt) はコメントのみで、[Geo 設定](../../../docker-compose.https-portal.geo.yml) が参照する `$ipv4_jp` を定義していない。Compose の設定検証は Nginx 設定の有効性まで確認しない。
+- [S3 同期スクリプト](../../../../images/cron-backup/shell/sync_to_s3.sh) を `source` し、AWS 呼び出しを模擬した。`ENABLE_S3_BACKUP` の未設定時と `0` の両方で同期処理に進み、模擬した同期コマンドが終了コード `23` を返しても、スクリプトの終了コードは `0` だった。
+- [論理バックアップスクリプト](../../../../images/cron-backup/shell/pg_dumpall.sh) は `pg_dumpall` の出力を `7z` に渡す。コードの確認では、ダンプ側が失敗しても後続処理に進む経路がある。
+- コミット済みの [Geo IP リスト](../../../../images/steveltn/https-portal/jp.nginx-geo.txt) はコメントのみで、[Geo 設定](../../../../docker-compose.https-portal.geo.yml) が参照する `$ipv4_jp` を定義していない。Compose の設定検証は Nginx 設定の有効性まで確認しない。
 
 ## 未確認
 
@@ -19,7 +19,7 @@ PR 上で、空の環境から PostgreSQL と Pleasanter を起動し、取得�
 
 ## ステップ1の実装
 
-2026-12-20 に [動作検査ワークフロー](../../../.github/workflows/runtime-checks.yml) を追加した。ブランチへの push と PR で実行する。Compose の3構成を `config --quiet` で検証し、`bash tests/backup-scripts.sh` で AWS CLI、ロック、DB ダンプ、圧縮を代替コマンドで検査する。実 DB や外部サービスは使用しない。
+2026-12-20 に [動作検査ワークフロー](../../../../.github/workflows/runtime-checks.yml) を追加した。ブランチへの push と PR で実行する。Compose の3構成を `config --quiet` で検証し、`bash tests/backup-scripts.sh` で AWS CLI、ロック、DB ダンプ、圧縮を代替コマンドで検査する。実 DB や外部サービスは使用しない。
 
 - S3 同期を `ENABLE_S3_BACKUP=1` の場合だけ実行し、AWS CLI の失敗を呼び出し元へ返す。
 - ダンプと圧縮がともに成功した場合だけバックアップを配置する。同期の失敗は非ゼロで終了し、完成済みのバックアップは残す。
@@ -27,7 +27,7 @@ PR 上で、空の環境から PostgreSQL と Pleasanter を起動し、取得�
 
 ## ステップ2の実装
 
-ワークフローに `Pleasanter Startup and Data Persistence` ジョブを追加した。[起動検査](../../../tests/pleasanter-smoke.sh) は、`cron-backup` をビルドし、空のボリュームから PostgreSQL と CodeDefiner を起動する。`cron-backup` の PostgreSQL クライアントを使って認証付きで Pleasanter の `Users` テーブルを読み、Pleasanter のログイン画面が HTTP 200 とパスワード入力欄を返すことを確認する。
+ワークフローに `Pleasanter Startup and Data Persistence` ジョブを追加した。[起動検査](../../../../tests/pleasanter-smoke.sh) は、`cron-backup` をビルドし、空のボリュームから PostgreSQL と CodeDefiner を起動する。`cron-backup` の PostgreSQL クライアントを使って認証付きで Pleasanter の `Users` テーブルを読み、Pleasanter のログイン画面が HTTP 200 とパスワード入力欄を返すことを確認する。
 
 PostgreSQL のコンテナ ID が再作成で変わり、同じテスト行を再取得できることを合格条件にする。再作成後はログイン画面も再確認する。実行ごとに固有の Compose プロジェクトを使い、失敗時はサービスログを出力し、終了時に検証用リソースを片付ける。イメージやビルド依存の取得には外部通信が発生する。
 
@@ -35,7 +35,7 @@ PostgreSQL のコンテナ ID が再作成で変わり、同じテスト行を�
 
 ## ステップ3の実装
 
-[論理復元の検査](../../../tests/pg-dumpall-restore.sh) を起動検査の後に追加した。ステップ2で書き込んだテスト行を含む検証用 DB に対して、通常の `pg_dumpall.sh` を実行する。スクリプトはテスト用の `ZIP_PASSWORD` で `.sql.7z` を作成し、検証用のバックアップボリュームに保存する。
+[論理復元の検査](../../../../tests/pg-dumpall-restore.sh) を起動検査の後に追加した。ステップ2で書き込んだテスト行を含む検証用 DB に対して、通常の `pg_dumpall.sh` を実行する。スクリプトはテスト用の `ZIP_PASSWORD` で `.sql.7z` を作成し、検証用のバックアップボリュームに保存する。
 
 生成したファイルを `7z x -so` で展開し、別の空の PostgreSQL に `psql -v ON_ERROR_STOP=1` で流す。復元先も `postgres` を初期管理者にし、ダンプの先頭にある `CREATE ROLE postgres;` の重複を避ける。`ALTER ROLE` とロール付与は適用する。復元先でテスト行を照合し、別途、誤った DB パスワードで実行したダンプが非ゼロで終了してファイルを公開しないことも確認する。
 
@@ -43,15 +43,15 @@ PostgreSQL のコンテナ ID が再作成で変わり、同じテスト行を�
 
 ## ステップ4の実装
 
-[PITR ワークフロー](../../../.github/workflows/pitr-check.yml) を追加した。ブランチへの push と手動実行で、検証専用の Compose プロジェクトを使う。
+[PITR ワークフロー](../../../../.github/workflows/pitr-check.yml) を追加した。ブランチへの push と手動実行で、検証専用の Compose プロジェクトを使う。
 
-[PITR 検査](../../../tests/pitr.sh) は、フルと差分のバックアップがカタログ上で `OK` であることと、指定時刻後のトランザクションを含む WAL が保存されたことを確認する。復旧が指定時刻で一時停止した状態で行を比較し、昇格後に書き込みを検証する。[復元手順](../../pitr-restore.md)
+[PITR 検査](../../../../tests/pitr.sh) は、フルと差分のバックアップがカタログ上で `OK` であることと、指定時刻後のトランザクションを含む WAL が保存されたことを確認する。復旧が指定時刻で一時停止した状態で行を比較し、昇格後に書き込みを検証する。[復元手順](../../../pitr-restore.md)
 
 ローカルの Docker Desktop で PostgreSQL 18 と pg_rman V1.3.19 を使い、フル・差分の適用、WAL 保存、指定時刻での行の比較、昇格後の書き込みまで通過した。GitHub Actions 上の実行結果は未確認。
 
 ## ステップ5の実装
 
-[cron と DB メンテナンスの検査](../../../tests/cron-maintenance.sh) を動作検査に追加した。検証用コンテナでメンテナンスを毎分に設定し、バックアップ用ロックを保持している間に cron が起動したコマンドが排他で止まることを確認する。解放後の実行は、テストテーブルの VACUUM・ANALYZE の実績とインデックスの再構築を PostgreSQL で確認する。
+[cron と DB メンテナンスの検査](../../../../tests/cron-maintenance.sh) を動作検査に追加した。検証用コンテナでメンテナンスを毎分に設定し、バックアップ用ロックを保持している間に cron が起動したコマンドが排他で止まることを確認する。解放後の実行は、テストテーブルの VACUUM・ANALYZE の実績とインデックスの再構築を PostgreSQL で確認する。
 
 起動・論理復元・cron のジョブと PITR のジョブは、既存の x64 ランナーに加え、`ubuntu-24.04-arm` でも実行する。
 
@@ -62,7 +62,7 @@ PostgreSQL のコンテナ ID が再作成で変わり、同じテスト行を�
 1. PR 用ジョブで Compose の3構成を検証する。シェルの回帰テストでは、S3 無効時に AWS 呼び出しが発生せず、同期やダンプの失敗が非ゼロ終了になることを確認する。再現済みの不具合はテストと合わせて修正する。
 2. Ubuntu ランナーで `cron-backup` をビルドし、空のボリュームから PostgreSQL、CodeDefiner、Pleasanter の順に起動する。認証付き SQL とログイン画面の応答を確認し、DB コンテナの再作成後もテスト行が残ることを確認する。
 3. `pg_dumpall.sh` の `.7z` を展開し、別の空の PostgreSQL インスタンスへ `psql -v ON_ERROR_STOP=1` で復元する。テスト行の値を照合し、意図的にダンプを失敗させた場合は検査が落ちることも確認する。
-4. ブランチへの push と手動実行で起動するジョブに `pg_rman` のフル・差分バックアップ、WAL 保存、指定時刻への復元を追加する。復元時刻より前の行があり、後の行がなく、昇格後に書き込めることを合格条件にする。[PITR 復元手順](../../pitr-restore.md)
+4. ブランチへの push と手動実行で起動するジョブに `pg_rman` のフル・差分バックアップ、WAL 保存、指定時刻への復元を追加する。復元時刻より前の行があり、後の行がなく、昇格後に書き込めることを合格条件にする。[PITR 復元手順](../../../pitr-restore.md)
 5. 必要に応じて cron の起動と排他、DB メンテナンス、arm64、ローカル HTTPS と Geo、S3 互換サービスへの同期を追加する。公開 DNS、実際の証明書発行・更新、実 AWS の権限は専用の検証環境で扱う。
 
 PR ジョブにはサンプルの認証情報と実行ごとに固有の Compose プロジェクトを使う。起動待ちに上限を設け、失敗時は `docker compose ps` とサービスログを採取する。検証で作成したコンテナとボリュームは終了時に片付ける。
