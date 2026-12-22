@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 
+# make format から呼ばれ、指定したシェル、YAML、JSON、Markdown ファイルを上書き整形する。
+
 set -euo pipefail
 
+# ファイルの相対パスをリポジトリルートにそろえる。
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
 
@@ -14,6 +17,7 @@ PRETTIER_FILES=(
 	.yamllint.yml
 )
 
+# 監視用の構成は、導入済みのファイルだけを整形に加える。
 OPTIONAL_PRETTIER_FILES=(
 	docker-compose.monitoring.yml
 	monitoring/prometheus/prometheus.yml
@@ -27,6 +31,7 @@ require_command() {
 	fi
 }
 
+# プロジェクトにインストールした Prettier を優先し、次に PATH を調べる。
 run_node_tool() {
 	local tool="$1"
 	shift
@@ -51,6 +56,7 @@ append_existing_files() {
 
 require_command shfmt
 
+# まず shfmt で、バックアップや運用で使うシェルスクリプトの書式をそろえる。
 echo "[format] shfmt"
 shfmt -w \
 	images/cron-backup/shell/common.sh \
@@ -66,6 +72,7 @@ shfmt -w \
 	scripts/lint.sh \
 	scripts/format.sh
 
+# Prettier で設定ファイルと文書を整形する。doc/ は直下の Markdown を対象にする。
 echo "[format] prettier"
 append_existing_files "${OPTIONAL_PRETTIER_FILES[@]}"
 PRETTIER_FILES+=(doc/*.md)

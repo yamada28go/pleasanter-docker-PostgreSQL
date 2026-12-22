@@ -23,31 +23,27 @@ Pleasanter を PostgreSQL と一緒に Docker Compose で動かすための構�
 ### 1. 設定ファイルを用意
 
 ```bash
-cp .env.example .env
-cp .env.secrets.example .env.secrets
+test -e .env || cp .env.example .env
+test -e .env.secrets || cp .env.secrets.example .env.secrets
 ```
 
-### 2. イメージをビルド
+### 2. イメージを検査して初回起動
+
+配備先の Docker Engine に接続できる環境で、Bash、Git、`jq`、`flock`、[Trivy](https://trivy.dev/docs/latest/getting-started/installation/) を用意します。リポジトリのルートで実行します。
 
 ```bash
-docker compose build
+bash scripts/security-monitoring.sh deploy base --migrate
 ```
 
-### 3. DB 定義を初期化
+配備するイメージを先に検査します。検査エラー、`CRITICAL`、修正版のある `HIGH` があれば起動前に停止します。合格すると、検査済みイメージで PostgreSQL を起動し、CodeDefiner で DB 定義を初期化してからサービスを起動します。レポートの場所はコマンドの先頭に表示されます。
 
-PleasanterのDB関係のマイグレーションを行う。
+DB 定義の更新が不要な再デプロイでは `--migrate` を省略します。HTTPS 構成で起動する場合は、[HTTPS の起動手順](doc/ssl.md#3-https-用サービスを含めて起動)を参照してください。
 
 ```bash
-docker compose run --rm codedefiner _rds /y /l "ja" /z "Asia/Tokyo"
+bash scripts/security-monitoring.sh deploy base
 ```
 
-### 4. Pleasanter を起動
-
-```bash
-docker compose up -d
-```
-
-### 5. 動作確認
+### 3. 動作確認
 
 ブラウザで以下を開きます。
 

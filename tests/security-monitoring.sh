@@ -20,8 +20,25 @@ cat >"$scratch/bin/docker" <<'STUB'
 set -euo pipefail
 printf '%s\n' "$*" >>"$STUB_LOG"
 case "$1 $2" in
-'compose --project-name')
+'version --format')
+	printf '%s\n' linux/amd64
+	;;
+'compose --project-name' | 'compose --env-file')
+	lock=''
+	for argument in "$@"; do
+		if [[ $argument == */compose.scanned.yml ]]; then
+			lock=$argument
+		fi
+	done
 	if [[ " $* " == *' config '* ]]; then
+		if [[ -n $lock ]]; then
+			# Read the image references that would reach Compose in the real deployment.
+			awk '/^  "[^ ]+":$/ {service=$1; sub(/:$/, "", service)} /^    image: / {print "{" service ":" $2 "}"}' "$lock" |
+				jq -s --arg scenario "${STUB_FAILURE:-}" '{services: (add |
+					map_values({image: ., pull_policy: "never", platform: "linux/amd64"}))} |
+					if $scenario == "deploy-drift" then .services["postgres-db"].image = "postgres:latest" else . end'
+			exit
+		fi
 		jq -n --arg args " $* " '
 			{services: {"postgres-db": {image: "postgres:18-alpine"},
 				"pleasanter-web": {image: "implem/pleasanter:latest"},
@@ -29,9 +46,15 @@ case "$1 $2" in
 				"cron-backup": {build: {context: "/workspace/images/cron-backup", args: {POSTGRES_VERSION: "18", PG_RMAN_VERSION: "V1.3.19", PRIVATE: "must-not-be-published"}}},
 				devtools: {build: {context: "/workspace"}}}}
 			| if $args | contains(" docker-compose.https-portal.yml ") then .services["https-portal"] = {image: "example.test:5000/portal:1"} else . end
-			| if $args | contains(" docker-compose.https-portal.geo.yml ") then .services["new-service"] = {image: "example.test:5000/portal:1"} else . end'
+			| if $args | contains(" docker-compose.https-portal.geo.yml ") then .services["new-service"] = {image: "example.test:5000/portal:1"} else . end
+			| if $args | contains(" --profile extra ") then . else del(.services.codedefiner, .services.devtools) end'
 	elif [[ $* == *' build --pull --no-cache cron-backup' ]]; then
 		[[ ${STUB_FAILURE:-} != build ]]
+	elif [[ " $* " == *' up -d '* || " $* " == *' run --rm '* ]]; then
+		[[ -f $lock && " $* " == *' --pull never '* ]]
+		if [[ " $* " == *' run --rm '* && ${STUB_FAILURE:-} == deploy-migration-error ]]; then
+			exit 1
+		fi
 	else
 		printf 'Unexpected Compose command: %s\n' "$*" >&2
 		exit 1
@@ -109,6 +132,15 @@ elif [[ $subject == postgres@* ]]; then
 		printf '%s\n' '{}' >"$output"
 		exit 0
 	fi
+	if [[ ${STUB_FAILURE:-} == deploy-* ]]; then
+		case "$STUB_FAILURE" in
+		deploy-critical) finding='{"Severity":"CRITICAL"}' ;;
+		deploy-high) finding='{"Severity":"HIGH","FixedVersion":"1.2"}' ;;
+		*) finding='{"Severity":"HIGH"}' ;;
+		esac
+		jq -n --argjson finding "$finding" '{SchemaVersion:2, ArtifactName:"postgres", Results:[{Vulnerabilities:[$finding]}]}' >"$output"
+		exit
+	fi
 	cat >"$output" <<'JSON'
 {"SchemaVersion":2,"ArtifactName":"postgres","Metadata":{"ImageConfig":{"config":{"Env":["PRIVATE=must-not-be-published"]}}},"Results":[{"Vulnerabilities":[{"Severity":"CRITICAL"},{"Severity":"HIGH","FixedVersion":"1.2"},{"Severity":"HIGH"}]}]}
 JSON
@@ -180,5 +212,65 @@ run_scan unsupported 1 linux/arm64
 grep -Fq "pull --platform linux/arm64 postgres@$ARM_DIGEST" "$STUB_LOG"
 assert_result codedefiner '.status == "unavailable" and (.reason | contains("linux/amd64"))'
 assert_result cron-backup '.status == "scanned"'
+
+git_dir=$(git rev-parse --absolute-git-dir)
+mkdir -p "$scratch/deploy-repo/scripts"
+cp scripts/security-monitoring.sh "$scratch/deploy-repo/scripts/"
+
+run_deploy() {
+	local scenario=$1 expected=$2 actual=0
+	shift 2
+	: >"$STUB_LOG"
+	GIT_DIR="$git_dir" STUB_FAILURE=$scenario STUB_PLATFORM=linux/amd64 \
+		TRIVY_CACHE_DIR="$scratch/$scenario-cache" GITHUB_STEP_SUMMARY="$scratch/$scenario.summary" \
+		bash "$scratch/deploy-repo/scripts/security-monitoring.sh" deploy "$@" >"$scratch/$scenario.log" || actual=$?
+	if [[ $actual != "$expected" ]]; then
+		cat "$scratch/$scenario.log" >&2
+		printf '%s: expected exit %s, got %s\n' "$scenario" "$expected" "$actual" >&2
+		exit 1
+	fi
+	report=$(sed -n 's/^Deployment scan reports: //p' "$scratch/$scenario.log")
+}
+
+run_deploy deploy-base 0 base
+grep -Fq "image: \"$BUILT_ID\"" "$report/compose.scanned.yml"
+grep -Fq "image: \"postgres@$POSTGRES_DIGEST\"" "$report/compose.scanned.yml"
+grep -Eq 'compose\.scanned\.yml up -d --no-build --pull never$' "$STUB_LOG"
+if grep -Eq 'codedefiner|https-portal|devtools' "$report/compose.scanned.yml"; then
+	printf '%s\n' 'Unexpected service in the base deployment' >&2
+	exit 1
+fi
+
+run_deploy deploy-geo 0 geo --migrate
+grep -Fq "image: \"example.test:5000/portal@$POSTGRES_DIGEST\"" "$report/compose.scanned.yml"
+grep -Fq "image: \"implem/pleasanter@$SINGLE_DIGEST\"" "$report/compose.scanned.yml"
+expected_launch=$'up -d --wait --no-build --pull never --no-deps postgres-db\nrun --rm -T --no-deps --pull never codedefiner _rds /y /l ja /z Asia/Tokyo\nup -d --no-build --pull never'
+[[ $(sed -n 's/.*compose\.scanned\.yml \(\(up\|run\) .*\)$/\1/p' "$STUB_LOG") == "$expected_launch" ]]
+
+for scenario in deploy-critical deploy-high deploy-drift db; do
+	run_deploy "$scenario" 1 https --migrate
+	[[ -s $report/summary.md ]]
+	if grep -Eq '^compose .* (up|run) ' "$STUB_LOG"; then
+		printf '%s: deployment commands ran despite a failed preflight\n' "$scenario" >&2
+		exit 1
+	fi
+done
+
+(
+	exec 8>"$scratch/deploy-repo/.ai-work/deploy.lock"
+	flock -n 8
+	run_deploy deploy-busy 1 base --migrate
+	if grep -Eq '^compose .* (up|run) ' "$STUB_LOG"; then
+		printf '%s\n' 'Deployment commands ran while another deployment held the lock' >&2
+		exit 1
+	fi
+)
+
+run_deploy deploy-migration-error 1 base --migrate
+grep -Eq 'compose\.scanned\.yml run --rm -T --no-deps --pull never codedefiner ' "$STUB_LOG"
+if grep -Eq 'compose\.scanned\.yml up -d --no-build --pull never$' "$STUB_LOG"; then
+	printf '%s\n' 'Services started after migration failed' >&2
+	exit 1
+fi
 
 echo 'Security monitoring checks passed'

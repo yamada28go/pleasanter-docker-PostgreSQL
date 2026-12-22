@@ -89,17 +89,19 @@ environment:
 
 ## 3. HTTPS 用サービスを含めて起動
 
-通常の HTTPS 起動:
+通常の HTTPS 構成で、イメージを検査して起動します。
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https-portal.yml up -d
+bash scripts/security-monitoring.sh deploy https
 ```
 
-日本向け IP 制限も有効にする場合:
+日本向け IP 制限も有効にする場合は `geo` を指定します。
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https-portal.yml -f docker-compose.https-portal.geo.yml up -d
+bash scripts/security-monitoring.sh deploy geo
 ```
+
+初回の DB 初期化や、計画した DB 定義の更新を行う場合は `--migrate` を付けます。準備するツールと検査の停止条件は [README の起動手順](../readme.md#2-イメージを検査して初回起動)を参照してください。
 
 ## 4. アクセス確認
 

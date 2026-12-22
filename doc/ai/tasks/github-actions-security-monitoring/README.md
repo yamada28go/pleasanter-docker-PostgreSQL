@@ -108,3 +108,11 @@ PR の完了条件は、以下の判定テストと `make lint` が通ること�
 取得済みの DB で amd64 の外部イメージ4種を再検査し、すべての JSON と SBOM を生成できた。HTTPS Portal の Nginx は `1.31.9-1~trixie` と確認でき、HTTPS Portal 自体のバージョンは `review required` と表示された。
 
 デフォルトブランチへのマージ後に、amd64 と arm64 の手動実行でキャッシュがない状態からの検査を確認する。続けて月曜の定期実行を確認し、第2段階のレビューと通知確認に進む。
+
+## Compose デプロイ時の検査
+
+2026-12-22 に `bash scripts/security-monitoring.sh deploy [base|https|geo] [--migrate]` を追加した。配備先 Docker Engine のアーキテクチャを用い、選んだ Compose 構成の外部イメージを digest で取得する。自作イメージは一意の候補タグでビルドしてイメージ ID を検査する。`--migrate` を指定した場合は `codedefiner` も検査対象に加える。
+
+検査エラー、`CRITICAL`、修正版のある `HIGH` があれば、起動とマイグレーションの前に停止する。合格した場合は実行ごとの `.ai-work/deploy-*/compose.scanned.yml` に配備用の参照を固定し、Compose の展開結果が一致することを確かめてから起動する。起動とマイグレーションの間は `flock` で同じチェックアウトからの同時配備を防ぐ。`--migrate` がある場合は PostgreSQL の起動とヘルスチェックを待って CodeDefiner を実行し、成功後に残りのサービスを起動する。レポートと配備用の上書きファイルは同じディレクトリに残す。
+
+ホストに `make` がないため、検証用 `devtools` で `bash scripts/lint.sh` を直接実行した。セキュリティ監視と既存のバックアップの回帰テスト、`actionlint` も通過した。回帰テストでは重大度、DB 更新失敗、Compose のイメージ不一致、配備ロック中に起動しないことと、マイグレーション失敗時にアプリの起動を止めることを確認した。検証専用の Compose プロジェクトでは、固定したローカルイメージ ID で `up` と `run` が動作した。本番の DB とサービスの起動は検証の対象外とした。

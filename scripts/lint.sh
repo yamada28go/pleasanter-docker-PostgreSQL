@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 
+# make lint から呼ばれ、Compose、Dockerfile、シェル、Markdown、YAML を静的検査する。
+# 失敗した検査の終了コードを呼び出し元に返す。
+
 set -euo pipefail
 
+# ファイルの相対パスをリポジトリルートにそろえる。
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
 
@@ -10,6 +14,7 @@ YAML_FILES=(
 	docker-compose.https-portal.yml
 )
 
+# 監視用の構成は、導入済みのファイルだけを検査に加える。
 OPTIONAL_YAML_FILES=(
 	docker-compose.monitoring.yml
 	monitoring/prometheus/prometheus.yml
@@ -23,6 +28,7 @@ require_command() {
 	fi
 }
 
+# プロジェクトにインストールした Node.js ツールを優先し、次に PATH を調べる。
 run_node_tool() {
 	local tool="$1"
 	shift
@@ -50,6 +56,7 @@ require_command hadolint
 require_command shellcheck
 require_command yamllint
 
+# Compose の設定を展開して検証する。展開後の設定はログに出力しない。
 echo "[lint] docker compose config"
 docker compose config >/dev/null
 
@@ -58,6 +65,7 @@ if [[ -f docker-compose.monitoring.yml ]]; then
 	docker compose -f docker-compose.yml -f docker-compose.monitoring.yml config >/dev/null
 fi
 
+# Dockerfile とシェルスクリプトの問題をリポジトリのルールで検出する。
 echo "[lint] hadolint"
 hadolint images/cron-backup/Dockerfile
 
@@ -76,6 +84,7 @@ shellcheck -x \
 	scripts/lint.sh \
 	scripts/format.sh
 
+# Markdown の文書構造と、対象 YAML ファイルの記法をそれぞれ確認する。
 echo "[lint] markdownlint"
 run_node_tool markdownlint-cli2 \
 	readme.md \
