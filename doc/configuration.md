@@ -1,6 +1,6 @@
 ## 設定ファイル
 
-設定は 2 ファイルに分けています。
+基本構成の設定は 2 ファイルに分けています。
 
 - `.env`
   - Git 管理してよい非秘匿設定
@@ -118,3 +118,7 @@ Implem.Pleasanter_Rds_PostgreSQL_OwnerConnectionString=Server=postgres-db;Databa
 # CodeDefiner / Pleasanter が User ユーザーで接続するための接続文字列
 Implem.Pleasanter_Rds_PostgreSQL_UserConnectionString=Server=postgres-db;Database=#ServiceName#;UID=#ServiceName#_User;PWD=change_me
 ```
+
+## `.cloudflared/tunnel-token`
+
+Cloudflare Tunnel を使う場合に作成します。リポジトリ直下の `.cloudflared/tunnel-token` にトンネルトークンの値だけを保存します。Compose のシークレットとして `cloudflared` に読み取り専用で渡されます。[Cloudflare Tunnel で公開する](./cloudflare-tunnel.md)

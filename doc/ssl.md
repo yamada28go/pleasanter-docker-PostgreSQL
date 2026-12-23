@@ -2,6 +2,8 @@
 
 SSL 化には [../docker-compose.https-portal.yml](../docker-compose.https-portal.yml) を使います。構成としては、`https-portal` が `pleasanter-web` の前段に入り、Let's Encrypt 証明書の取得と HTTPS 終端を担当します。
 
+Cloudflare Tunnel を使う場合は、対応する手順を参照してください。[Cloudflare Tunnel で公開する](./cloudflare-tunnel.md)
+
 ## 事前条件
 
 - 公開ドメイン名があること

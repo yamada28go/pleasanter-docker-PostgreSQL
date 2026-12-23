@@ -6,8 +6,9 @@ Pleasanter を PostgreSQL と一緒に Docker Compose で動かすための構�
 - PostgreSQL
 - `cron-backup` コンテナによるバックアップ
 - `https-portal` を使った HTTPS 化
+- Cloudflare Tunnel を使った HTTPS 公開
 
-`docker-compose.https-portal.yml` を用意しているため、公開ドメインとポート条件が揃っていれば HTTPS 設定も比較的簡単に追加できます。
+HTTPS で公開する場合は、利用する構成に応じて手順を参照してください。[SSL で起動する](./doc/ssl.md) · [Cloudflare Tunnel で公開する](./doc/cloudflare-tunnel.md)
 
 セットアップの考え方は [Pleasanter 公式の Docker 手順](https://pleasanter.org/ja/manual/getting-started-pleasanter-docker) を基本として調整しています。
 
@@ -65,6 +66,7 @@ docker compose up -d
 - [設定ファイル](./doc/configuration.md)
 - [開発環境](./doc/development.md)
 - [SSL で起動する](./doc/ssl.md)
+- [Cloudflare Tunnel で公開する](./doc/cloudflare-tunnel.md)
 - [バックアップ / 復元手順](./doc/backup-restore.md)
 - [pg_dumpall 復元手順](./doc/pg-dumpall-restore.md)
 - [PITR 復元手順](./doc/pitr-restore.md)
