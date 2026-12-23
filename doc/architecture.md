@@ -17,6 +17,8 @@
   - ダンプ / PITR バックアップ実行用
 - `https-portal`
   - HTTPS 終端と Let's Encrypt 証明書管理用
+- `cloudflared`
+  - Cloudflare Tunnel を使う場合に、Cloudflare からのリクエストを `pleasanter-web` に転送
 
 このリポジトリでは `docker-compose.https-portal.yml` も用意しているため、公開ドメインと 80/443 ポートの条件が揃っていれば HTTPS 化を比較的簡単に追加できます。
 
@@ -37,7 +39,7 @@ Compose から build するイメージ定義や関連ファイルは、リポ�
 
 全体の説明:
 
-- 本番で SSL を使う場合は `https-portal` が前段に入り、HTTPS 終端と証明書管理を担当します
+- 図の構成では `https-portal` が前段に入り、HTTPS 終端と証明書管理を担当します
 - `pleasanter-web` は内部ネットワーク経由で `postgres-db` に接続し、Pleasanter のデータを読み書きします
 - `cron-backup` は `postgres-db` のデータ領域とアーカイブログを参照してバックアップを作成します
 - S3 バックアップを有効にした場合は、`cron-backup` から AWS S3 にバックアップを転送します
@@ -56,6 +58,10 @@ Compose から build するイメージ定義や関連ファイルは、リポ�
 - `4. cron-backup`
   - 定期バックアップと復元補助を担当します
   - `postgres-db` のデータ領域と WAL 領域を参照し、必要に応じて S3 へも同期します
+
+## Cloudflare Tunnel を使う構成
+
+ブラウザーからの HTTPS リクエストは Cloudflare に届き、トンネル経由で `cloudflared` に転送されます。`cloudflared` は `pleasanter-web` とネットワーク名前空間を共有しているため、`127.0.0.1:8080` で Pleasanter に接続します。追加の公開ポートは不要です。[Cloudflare Tunnel で公開する](./cloudflare-tunnel.md)
 
 ## 運用メモ
 

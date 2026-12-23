@@ -1,0 +1,27 @@
+---
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+      - --token-file
+      - /run/secrets/cloudflare_tunnel_token
+    restart: unless-stopped
+    depends_on:
+      pleasanter-web:
+        condition: service_started
+        restart: true
+    network_mode: service:pleasanter-web
+    secrets:
+      - cloudflare_tunnel_token
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "10"
+
+secrets:
+  cloudflare_tunnel_token:
+    file: ./.cloudflared/tunnel-token

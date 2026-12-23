@@ -7,6 +7,7 @@ cd "${ROOT_DIR}"
 
 YAML_FILES=(
 	docker-compose.yml
+	docker-compose.cloudflare-tunnel.yml
 	docker-compose.https-portal.yml
 )
 
@@ -52,6 +53,7 @@ require_command yamllint
 
 echo "[lint] docker compose config"
 docker compose config >/dev/null
+docker compose -f docker-compose.yml -f docker-compose.cloudflare-tunnel.yml config --quiet
 
 if [[ -f docker-compose.monitoring.yml ]]; then
 	echo "[lint] docker compose monitoring config"

@@ -8,6 +8,7 @@ cd "${ROOT_DIR}"
 PRETTIER_FILES=(
 	readme.md
 	docker-compose.yml
+	docker-compose.cloudflare-tunnel.yml
 	docker-compose.https-portal.yml
 	.markdownlint.json
 	.prettierrc.json
