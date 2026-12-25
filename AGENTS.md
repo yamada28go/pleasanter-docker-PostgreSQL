@@ -5,6 +5,13 @@
 - [docker-compose.yml](docker-compose.yml) は PostgreSQL、Pleasanter、CodeDefiner、バックアップの基本構成です。
 - [readme.md](readme.md) に初期化と起動の順序、[doc/development.md](doc/development.md) に開発コマンドがあります。HTTPS と復元の手順は [README の詳細ドキュメント一覧](readme.md#詳細ドキュメント) から参照できます。
 
+## Pleasanter の一次情報
+
+Pleasanter の仕様、実装、設定方法を確認するときは、必要に応じて以下の公式リポジトリを一次情報として参照します。
+
+- [Pleasanter 本体のソースコード](https://github.com/Implem/Implem.Pleasanter)
+- [Pleasanter の公式マニュアル](https://github.com/Implem/Implem.Pleasanter.Manual)
+
 ## 検証
 
 - 静的検査は `make lint` を使います。整形が必要な場合は `make format` を実行し、差分を確認します。どちらも Docker Compose の `devtools` を使用します。
