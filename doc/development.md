@@ -27,3 +27,11 @@ make devtools-shell
 `hadolint`、`shellcheck`、`yamllint`、`shfmt`、`markdownlint-cli2`、`prettier` は `devtools/Dockerfile` でまとめて入ります。ホスト側にこれらを直接インストールする必要はありません。
 
 `make lint` の中では `docker compose config` も実行するため、作業コンテナには Docker ソケットをマウントしています。
+
+## Pleasanter の設定生成の単体テスト
+
+Node.js 24 があればローカルで実行できます。テストに使う JSON はテスト内で定義しており、Docker イメージやデータベースの準備は不要です。GitHub Actions の Runtime Checks でも同じコマンドを実行します。
+
+```bash
+node --test tests/pleasanter-service.test.mjs
+```

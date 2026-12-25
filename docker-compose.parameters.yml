@@ -1,0 +1,10 @@
+---
+services:
+  pleasanter-web:
+    volumes:
+      - type: bind
+        source: ./pleasanter/generated/Service.json
+        target: /app/App_Data/Parameters/Service.json
+        read_only: true
+        bind:
+          create_host_path: false

@@ -24,11 +24,33 @@ jobs:
         run: |
           cp .env.secrets.example .env.secrets
           docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.parameters.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.parameters.yml -f docker-compose.cloudflare-tunnel.yml config --quiet
           docker compose -f docker-compose.yml -f docker-compose.https-portal.yml config --quiet
           docker compose -f docker-compose.yml -f docker-compose.https-portal.yml -f docker-compose.https-portal.geo.yml config --quiet
 
       - name: Test backup scripts with local stubs
         run: bash tests/backup-scripts.sh
+
+  pleasanter-parameter-tests:
+    name: Pleasanter Parameter Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Test Service.json overrides
+        run: node --test tests/pleasanter-service.test.mjs
 
   pleasanter-smoke:
     name: Pleasanter Startup and Data Persistence${{ matrix.suffix }}
