@@ -64,6 +64,7 @@ docker compose up -d
 
 - [構成と全体図](./doc/architecture.md)
 - [設定ファイル](./doc/configuration.md)
+- [Pleasanter Web の設定を上書きする](./doc/pleasanter-service-settings.md)
 - [開発環境](./doc/development.md)
 - [SSL で起動する](./doc/ssl.md)
 - [Cloudflare Tunnel で公開する](./doc/cloudflare-tunnel.md)

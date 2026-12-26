@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# pg_dumpall で作成した論理バックアップの復元テスト
+# pleasanter-smoke.sh の実行後、同じ検証専用プロジェクト名を COMPOSE_PROJECT_NAME に指定する。
+# tests/compose.restore.yml の postgres-restore に 7z アーカイブから復元し、検証行を照合する。
+# 認証に失敗した場合は、バックアップがエラーになり完成ファイルを公開しないことも確認する。
+
 set -euo pipefail
 
 : "${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME to a dedicated smoke-test project}"

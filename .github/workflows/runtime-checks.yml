@@ -30,6 +30,26 @@ jobs:
       - name: Test backup scripts with local stubs
         run: bash tests/backup-scripts.sh
 
+  pleasanter-parameter-tests:
+    name: Pleasanter Parameter Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare test environment
+        run: cp .env.secrets.example .env.secrets
+
+      - name: Test parameter generation and Compose mounts in devtools
+        run: >-
+          docker compose -f docker-compose.yml run --rm --no-deps -T
+          --entrypoint node devtools --test tests/pleasanter-parameters.test.mjs
+          tests/pleasanter-parameters-compose.test.mjs
+
   pleasanter-smoke:
     name: Pleasanter Startup and Data Persistence${{ matrix.suffix }}
     runs-on: ${{ matrix.runner }}
@@ -54,6 +74,9 @@ jobs:
 
       - name: Prepare test environment
         run: cp .env.secrets.example .env.secrets
+
+      - name: Pull PostgreSQL for startup and restore tests
+        run: bash tests/pull-postgres-image.sh
 
       - name: Check startup, login page, and database persistence
         run: bash tests/pleasanter-smoke.sh

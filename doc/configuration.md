@@ -119,6 +119,10 @@ Implem.Pleasanter_Rds_PostgreSQL_OwnerConnectionString=Server=postgres-db;Databa
 Implem.Pleasanter_Rds_PostgreSQL_UserConnectionString=Server=postgres-db;Database=#ServiceName#;UID=#ServiceName#_User;PWD=change_me
 ```
 
+## Web の設定を上書きする
+
+`Service.json` や `BackgroundService.json` など、Pleasanter Web の設定を差分ファイル単位で上書きできます。差分の編集、設定の適用、既定値に戻す手順は専用ガイドにまとめています。[Pleasanter Web の設定を上書きする](./pleasanter-service-settings.md)
+
 ## `.cloudflared/tunnel-token`
 
 Cloudflare Tunnel を使う場合に作成します。リポジトリ直下の `.cloudflared/tunnel-token` にトンネルトークンの値だけを保存します。Compose のシークレットとして `cloudflared` に読み取り専用で渡されます。[Cloudflare Tunnel で公開する](./cloudflare-tunnel.md)

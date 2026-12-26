@@ -1,0 +1,6 @@
+---
+services:
+  pleasanter-web:
+    extends:
+      file: ./pleasanter/generated/compose.json
+      service: parameter-overrides

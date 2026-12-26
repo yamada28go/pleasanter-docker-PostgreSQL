@@ -66,3 +66,15 @@ PostgreSQL のコンテナ ID が再作成で変わり、同じテスト行を�
 5. 必要に応じて cron の起動と排他、DB メンテナンス、arm64、ローカル HTTPS と Geo、S3 互換サービスへの同期を追加する。公開 DNS、実際の証明書発行・更新、実 AWS の権限は専用の検証環境で扱う。
 
 PR ジョブにはサンプルの認証情報と実行ごとに固有の Compose プロジェクトを使う。起動待ちに上限を設け、失敗時は `docker compose ps` とサービスログを採取する。検証で作成したコンテナとボリュームは終了時に片付ける。
+
+## PostgreSQL イメージ取得の再試行
+
+2026-12-26 に、PR #44 の Pleasanter 起動検査で PostgreSQL イメージのレイヤー取得が Docker Hub の `502 Bad Gateway` で失敗した。起動検査と PITR の準備で共通の PostgreSQL イメージを事前に取得し、取得失敗時にだけ再試行する。取得成功後は既存のテストを通常どおり実行し、上限まで取得できなければ準備ステップを失敗させる。
+
+取得成功、一時的な失敗からの回復、上限に達した場合の終了コードを代替コマンドで検証する。起動検査と論理復元が同じイメージタグを使うことも Compose の構成で確認する。
+
+[取得スクリプト](../../../tests/pull-postgres-image.sh) を両方のワークフローの準備ステップに追加した。`docker compose pull --policy missing postgres-db` を最大 3 回実行し、失敗後は 5 秒、10 秒の順に待つ。
+
+- `bash -n tests/pull-postgres-image.sh` が通過した。`bash .ai-work/verify-postgres-pull.sh` で `docker` と `sleep` を代替し、初回成功、2 回目と 3 回目での回復、3 回失敗したときの終了コード保持を確認した。
+- `docker compose config --no-env-resolution --format json` で、起動・論理復元・PITR が `postgres:18-alpine` を使うことを確認した。事前取得したイメージは起動用と復元用の両方で使われる。
+- サンプルの `.env.secrets` を使う検証専用プロジェクトで、`bash tests/pull-postgres-image.sh`、`bash tests/pleasanter-smoke.sh`、`bash tests/pg-dumpall-restore.sh` を順に実行した。ローカルにあるイメージが再利用され、ログイン画面、DB 再作成後のデータ保持、復元先の照合まで通過した。修正後の GitHub Actions での実行は未確認。

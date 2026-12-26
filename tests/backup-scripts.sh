@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# バックアップと S3 同期スクリプトの単体テスト
+# AWS CLI、flock、pg_dumpall、7z をテスト用コマンドに置き換えて、Bash で実行する。
+# S3 の有効・無効とロック時の挙動、失敗の伝播、完成済みアーカイブの保持を確認する。
+# 検証には一時ディレクトリとテストデータを使う。
+
 set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

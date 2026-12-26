@@ -33,6 +33,9 @@ jobs:
       - name: Prepare test environment
         run: cp .env.secrets.example .env.secrets
 
+      - name: Pull PostgreSQL for the recovery test
+        run: bash tests/pull-postgres-image.sh
+
       - name: Check pg_rman backups, WAL archiving, and point-in-time recovery
         run: bash tests/pitr.sh
 
