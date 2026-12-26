@@ -1,3 +1,8 @@
+/**
+ * generate-pleasanter-parameters.mjs の単体テスト。
+ * 既定値をテスト用 JSON に置き換え、Node.js のテストランナーで実行する。
+ * 合成規則、入力エラー、複数ファイルの生成、失敗時に前回の結果が残ることを確認する。
+ */
 import assert from "node:assert/strict";
 import {
   mkdirSync,

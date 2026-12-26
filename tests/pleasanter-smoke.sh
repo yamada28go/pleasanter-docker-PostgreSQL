@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# Pleasanter の初期化と PostgreSQL のデータ保持を確認するスモークテスト
+# 空のボリュームを使う検証専用プロジェクト名を COMPOSE_PROJECT_NAME に指定する。
+# CodeDefiner で DB を初期化し、認証付き SQL と Web のログイン画面の応答を確認する。
+# DB コンテナを再作成した後も検証行が残り、ログイン画面が応答することを確かめる。
+
 set -euo pipefail
 
 : "${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME to a dedicated smoke-test project}"

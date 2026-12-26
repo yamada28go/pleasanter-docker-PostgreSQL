@@ -1,3 +1,9 @@
+/**
+ * 生成した Pleasanter の設定を Compose に適用できるか検証する構成テスト。
+ * テスト用 JSON を合成し、Docker Compose CLI で構成を展開する。
+ * 基本構成・HTTPS-PORTAL・Cloudflare Tunnel で対象ファイルが読み取り専用になり、
+ * 差分ファイルを外すとマウントが消えることを確認する。
+ */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {

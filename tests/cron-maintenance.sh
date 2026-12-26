@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# cron による PostgreSQL メンテナンスの結合テスト
+# COMPOSE_PROJECT_NAME に検証専用プロジェクト名を指定し、起動済みの PostgreSQL を使う。
+# バックアップ用の共有ロック保持中はメンテナンスが開始されず、解放後に cron から実行されることを確認する。
+# テストテーブルの統計とインデックスを調べ、VACUUM・ANALYZE・REINDEX の実行を確かめる。
+
 set -euo pipefail
 
 : "${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME to a dedicated test project}"

@@ -1,3 +1,7 @@
+# pg-dumpall-restore.sh が使う復元先 PostgreSQL の Compose 追加定義
+# docker-compose.yml と組み合わせ、バックアップ元とは別の postgres-restore を用意する。
+# 復元先の起動完了は pg_isready で判定し、バージョンと接続設定は検証環境と揃える。
+
 services:
   postgres-restore:
     image: postgres:${POSTGRES_VERSION:-18}-alpine

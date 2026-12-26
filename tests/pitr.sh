@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# pg_rman による PostgreSQL の指定時点復旧テスト
+# 空のボリュームを使う検証専用プロジェクト名を COMPOSE_PROJECT_NAME に指定する。
+# フル・増分バックアップと WAL のアーカイブを確認し、指定時刻に復旧する。
+# 復旧時刻の前後に書き込んだ行を照合し、復旧完了後に書き込めることを確認する。
+
 set -euo pipefail
 
 : "${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME to a dedicated PITR test project}"
