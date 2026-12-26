@@ -75,6 +75,9 @@ jobs:
       - name: Prepare test environment
         run: cp .env.secrets.example .env.secrets
 
+      - name: Pull PostgreSQL for startup and restore tests
+        run: bash tests/pull-postgres-image.sh
+
       - name: Check startup, login page, and database persistence
         run: bash tests/pleasanter-smoke.sh
 
