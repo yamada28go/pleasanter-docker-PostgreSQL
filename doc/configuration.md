@@ -119,38 +119,9 @@ Implem.Pleasanter_Rds_PostgreSQL_OwnerConnectionString=Server=postgres-db;Databa
 Implem.Pleasanter_Rds_PostgreSQL_UserConnectionString=Server=postgres-db;Database=#ServiceName#;UID=#ServiceName#_User;PWD=change_me
 ```
 
-## Web の `Service.json` を上書きする
+## Web の設定を上書きする
 
-標準の起動手順で DB の初期化を済ませ、設定を生成するホストに Node.js 24 を用意します。[README の最短起動手順](../readme.md#最短起動手順)
-
-[`pleasanter/overrides/Service.json`](../pleasanter/overrides/Service.json) に変更する項目を書きます。初期値は空のオブジェクト `{}` です。通知やリマインダーに表示する URL を固定する場合は、`AbsoluteUri` に環境の公開 URL を設定します。[Pleasanter の Service.json 仕様](https://www.pleasanter.org/ja/manual/setup/parameters/service-json/)
-
-```json
-{
-  "AbsoluteUri": "https://pleasanter.example.com"
-}
-```
-
-オブジェクトは項目単位で合成し、配列は全体を置き換えます。未知のキーや型の不一致があると生成は失敗します。`AbsoluteUri` は `null` を指定すると、アクセス時の URL が使われます。DB や SMTP の資格情報は環境変数で渡します。
-
-リポジトリ直下で `.env` の `PLEASANTER_VERSION` に検証済みのタグを指定し、対象イメージを取得してから設定を生成します。
-
-```bash
-docker compose -f docker-compose.yml pull pleasanter-web
-node scripts/generate-pleasanter-service.mjs
-```
-
-生成に成功したら、同じローカルイメージで Web コンテナを再作成します。`pleasanter/generated/Service.json` は Web に読み取り専用でマウントされ、Git の追跡対象外です。設定やイメージを更新したときは再生成と再作成を行います。
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.parameters.yml up -d --no-deps --force-recreate --pull never pleasanter-web
-```
-
-起動済みの Cloudflare Tunnel を併用する場合は、Web と、Web のネットワークを共有する `cloudflared` を同時に再作成します。[Cloudflare Tunnel の起動手順](./cloudflare-tunnel.md#2-トンネル用サービスを起動する)
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.parameters.yml -f docker-compose.cloudflare-tunnel.yml up -d --no-deps --force-recreate --pull never pleasanter-web cloudflared
-```
+`Service.json` や `BackgroundService.json` など、Pleasanter Web の設定を差分ファイル単位で上書きできます。差分の編集、設定の適用、既定値に戻す手順は専用ガイドにまとめています。[Pleasanter Web の設定を上書きする](./pleasanter-service-settings.md)
 
 ## `.cloudflared/tunnel-token`
 

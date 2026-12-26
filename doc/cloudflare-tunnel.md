@@ -43,6 +43,8 @@ docker compose -f docker-compose.yml -f docker-compose.cloudflare-tunnel.yml log
 - 公開ホスト名の `https://` URL を開き、ログイン画面とログイン後の遷移を確認します。
 - Docker ホスト上で Pleasanter の動作を確認する場合は、`http://localhost:50001/` を開きます。
 
+通知やリマインダーのリンクに公開ホスト名を使う場合は、`Service.json` の `AbsoluteUri` を設定します。[Pleasanter Web の設定を上書きする](./pleasanter-service-settings.md)
+
 公開 URL が `502` を返す場合は、Service URL と `pleasanter-web` の起動状態を確認します。
 
 ```bash

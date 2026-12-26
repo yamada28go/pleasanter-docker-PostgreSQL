@@ -28,10 +28,16 @@ make devtools-shell
 
 `make lint` の中では `docker compose config` も実行するため、作業コンテナには Docker ソケットをマウントしています。
 
-## Pleasanter の設定生成の単体テスト
+## Pleasanter の設定生成のテスト
 
 Node.js 24 があればローカルで実行できます。テストに使う JSON はテスト内で定義しており、Docker イメージやデータベースの準備は不要です。GitHub Actions の Runtime Checks でも同じコマンドを実行します。
 
 ```bash
-node --test tests/pleasanter-service.test.mjs
+node --test tests/pleasanter-parameters.test.mjs
+```
+
+Compose の構成検証は Docker Compose CLI を使います。テスト用の差分からマウント定義を生成して検証します。
+
+```bash
+node --test tests/pleasanter-parameters-compose.test.mjs
 ```
