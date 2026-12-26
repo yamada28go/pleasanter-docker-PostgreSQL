@@ -44,7 +44,7 @@ docker compose -f docker-compose.yml pull pleasanter-web
 node scripts/generate-pleasanter-parameters.mjs
 ```
 
-成功すると `Generated pleasanter/generated/compose.json` に続いて対象ファイル名が表示されます。合成した JSON と Compose のマウント定義は `pleasanter/generated/` に置かれ、Git の追跡対象外です。以前の生成コマンド `node scripts/generate-pleasanter-service.mjs` でも同じ処理が実行されます。生成に失敗した場合は、原因を修正して生成し直してから適用に進んでください。
+成功すると `Generated pleasanter/generated/compose.json` に続いて対象ファイル名が表示されます。合成した JSON と Compose のマウント定義は `pleasanter/generated/` に置かれ、Git の追跡対象外です。生成に失敗した場合は、原因を修正して生成し直してから適用に進んでください。
 
 ## 3. Web に適用する
 

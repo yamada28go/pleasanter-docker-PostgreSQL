@@ -1,3 +1,11 @@
+/**
+ * Pleasanter Web の設定差分を、Compose で適用できるファイルに変換する。
+ *
+ * 1. pleasanter/overrides/ にある JSON と同名の既定ファイルを、対象イメージから取得する。
+ * 2. 既定値に差分を合成し、完成した JSON を pleasanter/generated/ の配下に保存する。
+ * 3. 全ファイルがそろった時点で、docker-compose.parameters.yml が参照する
+ *    compose.json を更新し、Web への読み取り専用マウントを定義する。
+ */
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -14,6 +22,8 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const parametersPath = "/app/App_Data/Parameters";
+
+// Service.json の直下で、既定値が null でも仕様上の型が分かっている項目。
 const nullableServiceTypes = new Map([
   ["AbsoluteUri", "string"],
   ["DeploymentEnvironment", "string"],
@@ -29,6 +39,7 @@ function jsonType(value) {
 function parseCollection(text, label) {
   let value;
   try {
+    // イメージの設定ファイルには UTF-8 BOM が付いていることがある。
     value = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
     throw new Error(`${label} is not valid JSON.`);
@@ -39,6 +50,8 @@ function parseCollection(text, label) {
   return value;
 }
 
+// 差分に挙がったキーだけを処理し、残りはイメージの値を維持する。
+// オブジェクトは階層ごとに合成し、配列は型を照合したうえで全体を置き換える。
 function mergeObject(name, defaults, overrides, path = "") {
   const changes = Object.entries(overrides).map(([key, value]) => {
     const property = path ? `${path}.${key}` : key;
@@ -57,7 +70,7 @@ function mergeObject(name, defaults, overrides, path = "") {
       !path && name === "Service.json"
         ? nullableServiceTypes.get(key)
         : undefined;
-    // A null default alone provides no evidence of the parameter's concrete type.
+    // 既定値が null で仕様上の型も分からない項目は、差分の値を型の照合なしで受け入れる。
     const expectedType = defaultType === "null" ? nullableType : defaultType;
     const acceptsNull = defaultType === "null" || nullableType === defaultType;
     if (
@@ -74,6 +87,7 @@ function mergeObject(name, defaults, overrides, path = "") {
   return { ...defaults, ...Object.fromEntries(changes) };
 }
 
+// 1 ファイル分の合成。ルートが配列の場合も、配列全体を差分の値で置き換える。
 export function mergeParameterJson(name, defaultsText, overridesText) {
   const defaults = parseCollection(defaultsText, `Image ${name}`);
   const overrides = parseCollection(overridesText, `${name} overrides`);
@@ -96,6 +110,8 @@ function docker(projectRoot, ...args) {
 }
 
 function readImageDefaults(projectRoot, names) {
+  // 基本の Compose 定義から pleasanter-web のイメージ名を解決する。
+  // 設定の追加定義やサービスの env_file の読み込みは、イメージ名の取得には不要。
   const config = JSON.parse(
     docker(
       projectRoot,
@@ -114,6 +130,8 @@ function readImageDefaults(projectRoot, names) {
     join(projectRoot, "pleasanter/generated/.defaults-"),
   );
   try {
+    // 取得済みイメージからファイルをコピーするための一時コンテナを作る。
+    // コンテナは起動せず、コピー後に一時ディレクトリとともに片付ける。
     const container = docker(
       projectRoot,
       "container",
@@ -151,6 +169,7 @@ function readImageDefaults(projectRoot, names) {
   }
 }
 
+// readDefaults を差し替えると、テストでは Docker を使わずに生成結果を検証できる。
 export function generateParameterOverrides(
   projectRoot,
   readDefaults = readImageDefaults,
@@ -160,6 +179,7 @@ export function generateParameterOverrides(
   const entries = existsSync(inputDirectory)
     ? readdirSync(inputDirectory, { withFileTypes: true })
     : [];
+  // 直下の通常ファイルを対象とし、マウント元パスに使うファイル名の文字を制限する。
   const names = entries
     .filter((entry) => entry.name.endsWith(".json"))
     .map((entry) => {
@@ -174,7 +194,10 @@ export function generateParameterOverrides(
     .sort();
 
   mkdirSync(outputDirectory, { recursive: true });
+  // 差分が空なら Docker にアクセスせず、後続の処理で空のマウント定義を生成する。
   const defaults = names.length ? readDefaults(projectRoot, names) : new Map();
+
+  // 全ファイルを先に検証し、途中でエラーがあれば前回の生成結果をそのまま使えるようにする。
   const merged = names.map((name) => {
     if (!defaults.has(name))
       throw new Error(`Image parameter not found: ${name}`);
@@ -182,6 +205,7 @@ export function generateParameterOverrides(
     return [name, mergeParameterJson(name, defaults.get(name), overrides)];
   });
 
+  // 既に稼働中のコンテナが参照するファイルを残し、今回の出力は別のディレクトリに置く。
   const generation = mkdtempSync(join(outputDirectory, "parameters-"));
   try {
     const volumes = merged.map(([name, value]) => {
@@ -192,6 +216,7 @@ export function generateParameterOverrides(
       );
       return {
         type: "bind",
+        // extends で読み込む compose.json と同じディレクトリを基準にする。
         source: `./${basename(generation)}/${name}`,
         target: `${parametersPath}/${name}`,
         read_only: true,
@@ -201,8 +226,7 @@ export function generateParameterOverrides(
     const manifest = { services: { "parameter-overrides": { volumes } } };
     const temporaryManifest = join(generation, ".compose.json");
     writeFileSync(temporaryManifest, `${JSON.stringify(manifest, null, 2)}\n`);
-    // Publish the full mount list only after all files exist. Running containers
-    // can still reference the previous generation until they are recreated.
+    // 出力がすべてそろってから、Compose が参照するマウント定義を切り替える。
     renameSync(temporaryManifest, join(outputDirectory, "compose.json"));
   } catch (error) {
     rmSync(generation, { recursive: true, force: true });
@@ -211,7 +235,7 @@ export function generateParameterOverrides(
   return names;
 }
 
-export function run() {
+function run() {
   try {
     const names = generateParameterOverrides(root);
     const description = names.length
@@ -226,6 +250,7 @@ export function run() {
   }
 }
 
+// CLI として直接実行された場合に生成する。テストなどからの import 時は関数だけを提供する。
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)

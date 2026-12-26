@@ -13,7 +13,10 @@ import {
   generateParameterOverrides,
   mergeParameterJson,
 } from "../scripts/generate-pleasanter-parameters.mjs";
-import { mergeServiceJson } from "../scripts/generate-pleasanter-service.mjs";
+
+function mergeServiceJson(defaults, overrides) {
+  return mergeParameterJson("Service.json", defaults, overrides);
+}
 
 test("accepts UTF-8 BOMs and keeps image defaults for an empty override", () => {
   assert.deepEqual(

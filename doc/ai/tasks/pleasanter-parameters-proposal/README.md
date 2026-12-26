@@ -71,7 +71,7 @@ DB 接続文字列は `.env.secrets` を使います。SMTP の資格情報を�
 
 - `node --test tests/pleasanter-service.test.mjs` は 9 件すべて通過しました。既定値の引き継ぎ、オブジェクトと配列の合成、`null`、UTF-8 BOM、入力エラーを確認しました。push と PR で同じコマンドを実行するジョブを追加しました。[Runtime Checks](../../../../.github/workflows/runtime-checks.yml)
 - `docker compose config --quiet` は基本構成、設定追加構成、設定追加と Cloudflare Tunnel の併用構成、HTTPS 構成、HTTPS と Geo の併用構成で通過しました。
-- 検証用コピーとサンプルの `.env.secrets` を使い、`node scripts/generate-pleasanter-service.mjs` でローカルの `implem/pleasanter:latest` から生成しました。空の差分で生成したファイルと比較し、差分が `AbsoluteUri` だけになることと、未知のキーで失敗しても前回の生成物が残ることを確認しました。
+- 検証用コピーとサンプルの `.env.secrets` を使い、コミット `8fc4782` 時点の生成コマンドでローカルの `implem/pleasanter:latest` から生成しました。空の差分で生成したファイルと比較し、差分が `AbsoluteUri` だけになることと、未知のキーで失敗しても前回の生成物が残ることを確認しました。
 - 設定追加 Compose と動的 Web ポートを指定した専用プロジェクトで `bash tests/pleasanter-smoke.sh` を実行しました。DB の初期化、ログイン画面の HTTP 200、DB 再作成後のデータ保持、実コンテナの読み取り専用マウントと `AbsoluteUri` を確認しました。[起動検査](../../../../tests/pleasanter-smoke.sh)
 - `make lint` と同じ `docker compose run --rm devtools ./scripts/lint.sh` で、Compose、hadolint、ShellCheck、Markdown の検査は通過しました。`yamllint` は作業ツリーにある既存の `docker-compose.yml` と `docker-compose.https-portal.yml` の CRLF 改行で失敗しました。
 
@@ -101,8 +101,10 @@ Pleasanter Web の `App_Data/Parameters` にある複数の JSON を、同名の
 3. 既存の `Service.json` と別の設定ファイルを同時に適用できる例を利用ガイドに追加します。
 4. 複数ファイルの生成、エラー時の状態、基本・HTTPS-PORTAL・Cloudflare Tunnel の Compose 構成を検証します。これらの自動検証を CI に組み込みます。
 
-2026-12-26 に、差分ファイルごとに既定値と合成し、成功した世代のファイルを `extends` で個別マウントする方式を採用しました。イメージ内の他のファイルをそのまま使用でき、生成途中の設定を既存コンテナが参照することを避けられます。生成コマンドは `node scripts/generate-pleasanter-parameters.mjs` です。以前のコマンドも同じ処理を呼び出します。[Docker Compose の extends](https://docs.docker.com/compose/how-tos/multiple-compose-files/extends/)
+2026-12-26 に、差分ファイルごとに既定値と合成し、成功した世代のファイルを `extends` で個別マウントする方式を採用しました。イメージ内の他のファイルをそのまま使用でき、生成途中の設定を既存コンテナが参照することを避けられます。生成コマンドは `node scripts/generate-pleasanter-parameters.mjs` です。[Docker Compose の extends](https://docs.docker.com/compose/how-tos/multiple-compose-files/extends/)
 
 - `node --test tests/pleasanter-parameters.test.mjs tests/pleasanter-parameters-compose.test.mjs` は 13 件すべて通過しました。エラー時のマウント定義の保持、差分のないファイルのマウント解除、基本・HTTPS-PORTAL・Cloudflare Tunnel の構成を含みます。GitHub Actions でも両方のテストを実行するように変更しました。この変更の GitHub Actions 上での実行は未確認です。
-- サンプルの `.env.secrets` を使った専用環境で、旧・新の生成コマンドをローカルの `implem/pleasanter:latest` に対して実行しました。`Service.json` の `AbsoluteUri` と `BackgroundService.json` の `ReminderCheckIntervalSeconds` が反映され、他の項目はイメージの値を保持しました。`bash tests/pleasanter-smoke.sh` は通過し、実コンテナで 2 ファイルのみが読み取り専用でマウントされることも確認しました。
+- サンプルの `.env.secrets` を使った専用環境で、複数ファイル対応の生成コマンドをローカルの `implem/pleasanter:latest` に対して実行しました。`Service.json` の `AbsoluteUri` と `BackgroundService.json` の `ReminderCheckIntervalSeconds` が反映され、他の項目はイメージの値を保持しました。`bash tests/pleasanter-smoke.sh` は通過し、実コンテナで 2 ファイルのみが読み取り専用でマウントされることも確認しました。
 - `docker compose run --rm devtools ./scripts/lint.sh` の Markdown 検査は 12 ファイルで指摘 0 件でした。全体の lint は既存の Compose ファイル 2 件の CRLF 改行で失敗しました。
+
+2026-12-26 に互換用の生成スクリプトを削除し、利用ガイドと単体テストを複数ファイル対応の生成スクリプトに統一しました。上記と同じ `node --test` コマンドで 13 件すべて通過しました。
