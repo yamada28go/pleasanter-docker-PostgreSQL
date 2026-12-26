@@ -112,3 +112,8 @@ Pleasanter Web の `App_Data/Parameters` にある複数の JSON を、同名の
 2026-12-26 に、ホスト側の準備を Docker と Docker Compose に絞るため、利用ガイドの生成コマンドを既存の `devtools` サービスで実行する形に変更しました。`docker compose -f docker-compose.yml run --rm --no-deps -T -e PLEASANTER_VERSION --entrypoint node devtools scripts/generate-pleasanter-parameters.mjs` を検証用コピーで実行し、`.env` とシェルのどちらで指定したタグも渡せること、2 ファイルを生成できること、生成後の `docker compose config --quiet` が通過することを確認しました。
 
 2026-12-26 に、Runtime Checks の設定生成テストも `devtools` で実行する方式に揃えました。`docker compose -f docker-compose.yml run --rm --no-deps -T --entrypoint node devtools --test tests/pleasanter-parameters.test.mjs tests/pleasanter-parameters-compose.test.mjs` を検証専用プロジェクトで実行し、13 件すべて通過しました。この変更の GitHub Actions 上での実行は未確認です。[Runtime Checks](../../../../.github/workflows/runtime-checks.yml)
+
+2026-12-26 に、設定生成と CI で使う `devtools` が Node.js と npm を公式イメージ `node:26-alpine` から取得するように変更しました。Node.js 26 LTS のサポート終了予定は 2029 年 4 月 30 日です。26 系の更新を取り込む再ビルド手順を開発ガイドに追加しました。[Node.js のリリース計画](https://github.com/nodejs/Release#release-schedule)
+
+- `docker compose -f docker-compose.yml build --pull devtools` を検証専用プロジェクトで実行し、変更前のローカルイメージと再ビルド後のイメージはいずれも Node.js `v26.15.1` でした。再ビルド後は `npm` と `npx` が `11.21.3` で動作し、CI と同じコマンドのテスト 13 件と、利用ガイドのコマンドによる設定 2 ファイルの生成が通過しました。
+- YAML を LF に揃えた検証用コピーで `docker compose run --rm devtools ./scripts/lint.sh` が通過しました。この変更の GitHub Actions 上での実行は未確認です。

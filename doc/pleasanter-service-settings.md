@@ -38,7 +38,7 @@ Pleasanter Web の `App_Data/Parameters` にある JSON ファイルを上書き
 docker compose -f docker-compose.yml pull pleasanter-web
 ```
 
-イメージを取得できたら、`devtools` コンテナで設定を生成します。`devtools` のイメージが手元にない場合は、自動でビルドされます。
+イメージを取得できたら、`devtools` コンテナで設定を生成します。`devtools` のイメージが手元にない場合は、自動でビルドされます。既存のイメージを更新する手順は開発環境のガイドを参照してください。[devtools の Node.js を更新する](./development.md#devtools-の-nodejs-を更新する)
 
 ```bash
 docker compose -f docker-compose.yml run --rm --no-deps -T -e PLEASANTER_VERSION --entrypoint node devtools scripts/generate-pleasanter-parameters.mjs
