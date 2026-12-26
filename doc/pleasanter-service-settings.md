@@ -5,8 +5,8 @@ Pleasanter Web の `App_Data/Parameters` にある JSON ファイルを上書き
 ## 準備
 
 - PostgreSQL と Pleasanter Web を起動し、ログインできることを確認します。[最短起動手順](../readme.md#最短起動手順)
-- Docker Compose を実行する端末に Node.js 24 を用意します。コマンドはリポジトリのルートで実行してください。
-- `.env` の `PLEASANTER_VERSION` に、対象環境で使う検証済みのタグを指定します。起動時に `-p` でプロジェクト名を指定した場合は、適用時と確認時も同じ名前を指定します。
+- ホストに Docker と Docker Compose を用意し、コマンドはリポジトリのルートで実行します。設定生成には `devtools` コンテナ内の Node.js を使います。
+- `.env` の `PLEASANTER_VERSION` に、対象環境で使う検証済みのタグを指定します。起動時に `-p` でプロジェクト名を指定した場合は、生成・適用・確認でも同じ名前を指定します。
 
 ## 1. 変更する項目を書く
 
@@ -38,13 +38,13 @@ Pleasanter Web の `App_Data/Parameters` にある JSON ファイルを上書き
 docker compose -f docker-compose.yml pull pleasanter-web
 ```
 
-イメージを取得できたら、設定を生成します。
+イメージを取得できたら、`devtools` コンテナで設定を生成します。`devtools` のイメージが手元にない場合は、自動でビルドされます。
 
 ```bash
-node scripts/generate-pleasanter-parameters.mjs
+docker compose -f docker-compose.yml run --rm --no-deps -T -e PLEASANTER_VERSION --entrypoint node devtools scripts/generate-pleasanter-parameters.mjs
 ```
 
-成功すると `Generated pleasanter/generated/compose.json` に続いて対象ファイル名が表示されます。合成した JSON と Compose のマウント定義は `pleasanter/generated/` に置かれ、Git の追跡対象外です。生成に失敗した場合は、原因を修正して生成し直してから適用に進んでください。
+成功すると `Generated pleasanter/generated/compose.json` に続いて対象ファイル名が表示されます。ホストと共有している `pleasanter/generated/` に合成した JSON と Compose のマウント定義が保存されます。このディレクトリは Git の追跡対象外です。生成に失敗した場合は、原因を修正して生成し直してから適用に進んでください。
 
 ## 3. Web に適用する
 

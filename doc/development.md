@@ -30,14 +30,10 @@ make devtools-shell
 
 ## Pleasanter の設定生成のテスト
 
-Node.js 24 があればローカルで実行できます。テストに使う JSON はテスト内で定義しており、Docker イメージやデータベースの準備は不要です。GitHub Actions の Runtime Checks でも同じコマンドを実行します。
+GitHub Actions の Runtime Checks と同じ `devtools` コンテナで、単体テストと Compose の構成検証を実行できます。最短起動手順の手順 1 で設定ファイルを用意し、リポジトリのルートで実行します。[設定ファイルを用意する](../readme.md#1-設定ファイルを用意)
 
 ```bash
-node --test tests/pleasanter-parameters.test.mjs
+docker compose -f docker-compose.yml run --rm --no-deps -T --entrypoint node devtools --test tests/pleasanter-parameters.test.mjs tests/pleasanter-parameters-compose.test.mjs
 ```
 
-Compose の構成検証は Docker Compose CLI を使います。テスト用の差分からマウント定義を生成して検証します。
-
-```bash
-node --test tests/pleasanter-parameters-compose.test.mjs
-```
+テスト用の JSON からマウント定義を生成し、`devtools` 内の Docker Compose CLI で検証します。

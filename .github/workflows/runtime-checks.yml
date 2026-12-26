@@ -33,7 +33,7 @@ jobs:
   pleasanter-parameter-tests:
     name: Pleasanter Parameter Unit Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -41,17 +41,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: "24"
-          package-manager-cache: false
+      - name: Prepare test environment
+        run: cp .env.secrets.example .env.secrets
 
-      - name: Test parameter generation
-        run: node --test tests/pleasanter-parameters.test.mjs
-
-      - name: Validate generated Compose mounts
-        run: node --test tests/pleasanter-parameters-compose.test.mjs
+      - name: Test parameter generation and Compose mounts in devtools
+        run: >-
+          docker compose -f docker-compose.yml run --rm --no-deps -T
+          --entrypoint node devtools --test tests/pleasanter-parameters.test.mjs
+          tests/pleasanter-parameters-compose.test.mjs
 
   pleasanter-smoke:
     name: Pleasanter Startup and Data Persistence${{ matrix.suffix }}

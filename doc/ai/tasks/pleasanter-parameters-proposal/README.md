@@ -108,3 +108,7 @@ Pleasanter Web の `App_Data/Parameters` にある複数の JSON を、同名の
 - `docker compose run --rm devtools ./scripts/lint.sh` の Markdown 検査は 12 ファイルで指摘 0 件でした。全体の lint は既存の Compose ファイル 2 件の CRLF 改行で失敗しました。
 
 2026-12-26 に互換用の生成スクリプトを削除し、利用ガイドと単体テストを複数ファイル対応の生成スクリプトに統一しました。上記と同じ `node --test` コマンドで 13 件すべて通過しました。
+
+2026-12-26 に、ホスト側の準備を Docker と Docker Compose に絞るため、利用ガイドの生成コマンドを既存の `devtools` サービスで実行する形に変更しました。`docker compose -f docker-compose.yml run --rm --no-deps -T -e PLEASANTER_VERSION --entrypoint node devtools scripts/generate-pleasanter-parameters.mjs` を検証用コピーで実行し、`.env` とシェルのどちらで指定したタグも渡せること、2 ファイルを生成できること、生成後の `docker compose config --quiet` が通過することを確認しました。
+
+2026-12-26 に、Runtime Checks の設定生成テストも `devtools` で実行する方式に揃えました。`docker compose -f docker-compose.yml run --rm --no-deps -T --entrypoint node devtools --test tests/pleasanter-parameters.test.mjs tests/pleasanter-parameters-compose.test.mjs` を検証専用プロジェクトで実行し、13 件すべて通過しました。この変更の GitHub Actions 上での実行は未確認です。[Runtime Checks](../../../../.github/workflows/runtime-checks.yml)
